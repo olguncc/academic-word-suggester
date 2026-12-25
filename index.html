@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Academic Word Suggester</title>
+<meta name="claude:search" content="A writing helper for academic English. Paste a draft and informal or low-academic words, phrases and contractions are underlined; click one to swap in a more academic alternative, with a five-dot academic level based on word frequencies in about 33,000 research abstracts. Each option gets a fit hint from nearby words and a link to example sentences in SKELL. Shows the share of academic vocabulary in the text. Separate tabs compare a paraphrase with its source, check spelling and basic errors, and review writing habits such as sentence length and repeated phrases. Calm paper-toned layout, works on phones. Similar to a thesaurus or academic phrasebank.">
+<style>
+:root{
+  --bg:#f6f4ee;--card:#fffdf8;--ink:#1d2433;--muted:#667085;--line:#e3dfd3;
+  --accent:#1f5f8b;--accent-soft:#e3eef6;--warn:#b45309;--warn-soft:#fdecc8;--ok:#1b6b4a;--ok-soft:#dff1e7;
+  --radius:12px;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#14171d;--card:#1b1f27;--ink:#e8eaf0;--muted:#98a2b3;--line:#2c323d;--accent:#7fb8e0;--accent-soft:#1f3345;--warn:#f2b45a;--warn-soft:#4a3513;--ok:#6fcf9f;--ok-soft:#173a2a}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:20px 16px 48px}
+h1{font:600 24px/1.2 Georgia,"Times New Roman",serif;margin:4px 0 4px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 18px;font-size:15px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+.card h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px}
+textarea{width:100%;min-height:320px;resize:vertical;border:0;outline:0;background:transparent;color:var(--ink);font:17px/1.7 Georgia,"Times New Roman",serif}
+#view{min-height:320px;white-space:pre-wrap;word-wrap:break-word;font:17px/1.7 Georgia,"Times New Roman",serif}
+#view .f{background:var(--warn-soft);border-bottom:2px solid var(--warn);cursor:pointer;border-radius:3px;padding:0 1px}
+#view .f:hover,#view .f.on{background:var(--warn);color:#fff}
+#view .a{background:var(--ok-soft);border-radius:3px}
+body.noacad #view .a{background:none}
+.empty{color:var(--muted);font-family:inherit}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 0}
+button,.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 12px;border-radius:999px;cursor:pointer}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+button.primary:hover{color:#fff;opacity:.9}
+label.tg{font-size:14px;color:var(--muted);display:flex;gap:6px;align-items:center;cursor:pointer}
+.stats{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:10px 14px;min-width:130px}
+.stat b{display:block;font:600 22px/1.2 Georgia,serif}
+.stat span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+#pop{position:absolute;z-index:20;background:var(--card);border:1px solid var(--line);box-shadow:0 8px 28px rgba(0,0,0,.18);border-radius:12px;padding:10px;width:min(320px,calc(100vw - 24px));display:none}
+#pop .h{font-size:13px;color:var(--muted);margin:0 0 6px;display:flex;justify-content:space-between;gap:8px}
+#pop .h b{color:var(--ink)}
+#pop button.opt{display:flex;width:100%;justify-content:space-between;align-items:center;border-radius:8px;margin:3px 0;text-align:left;font-size:15px;padding:8px 10px}
+.dots{display:inline-flex;gap:2px}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.dots i.o{background:var(--accent)}
+#pop .optrow{display:flex;align-items:center;gap:6px;margin:3px 0}
+#pop .optrow .opt{margin:0;flex:1;min-width:0}
+#pop .optrow .opt>span:first-child{display:flex;flex-direction:column;align-items:flex-start;gap:1px}
+#pop small{font-size:11.5px;color:var(--muted)}
+#pop small.ok{color:var(--ok)}#pop small.warn{color:var(--warn)}
+#pop a.sk{font-size:11.5px;color:var(--accent);text-decoration:none;white-space:nowrap;padding:4px 2px}
+#pop a.sk:hover{text-decoration:underline}
+#pop .n{font-size:12.5px;color:var(--muted);margin:6px 2px 2px}
+#pop .x{border:0;padding:0 4px;font-size:18px;line-height:1;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);margin-top:10px}
+.legend .f,.legend .a{padding:0 6px;border-radius:3px;color:var(--ink)}
+.legend .f{background:var(--warn-soft);border-bottom:2px solid var(--warn)}
+.legend .a{background:var(--ok-soft)}
+footer.sig{margin-top:28px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);text-align:center;letter-spacing:.02em}
+footer.sig b{font-weight:600;color:var(--ink)}
+details{margin-top:18px;color:var(--muted);font-size:14px}
+details p{margin:8px 0}
+summary{cursor:pointer;color:var(--ink)}
+details a{color:var(--accent)}
+section[hidden]{display:none}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.tabs button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.out{white-space:pre-wrap;font:17px/1.8 Georgia,serif;min-height:80px}
+.note{font-size:13px;color:var(--muted);font-family:inherit}
+.m-copy{background:var(--warn-soft);border-bottom:2px solid var(--warn);border-radius:3px}
+.m-swap{background:var(--accent-soft);border-bottom:2px dashed var(--accent);border-radius:3px}
+.m-quote{background:var(--ok-soft);border-radius:3px}
+.issue{padding:10px 0;border-bottom:1px solid var(--line)}
+.issue .ctx{font-family:Georgia,serif}
+.issue mark{background:var(--warn-soft);color:inherit}
+.issue .bar{margin-top:6px}
+.hbars{display:flex;align-items:flex-end;gap:2px;height:90px}
+.hbars i{flex:1;max-width:22px;background:var(--accent);border-radius:2px 2px 0 0}
+.hbars i.big{background:var(--warn)}
+#hNotes{margin:0;padding-left:18px}#hNotes li{margin:6px 0}
+.m-long{text-decoration:underline wavy var(--warn);text-underline-offset:5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Academic Word Suggester</h1>
+  <p class="sub">Find more academic words for your draft, compare a paraphrase with its source, check spelling and basic errors, and review writing habits. Your sentences stay yours: nothing is rewritten for you.</p>
+
+  <div class="tabs" role="tablist"><button data-t="words" role="tab" aria-selected="true">Word suggestions</button><button data-t="para" role="tab" aria-selected="false">Paraphrase check</button><button data-t="gram" role="tab" aria-selected="false">Spelling &amp; basic errors</button><button data-t="habit" role="tab" aria-selected="false">Writing habits</button></div>
+<section id="p-words">
+  <div class="grid">
+    <div class="card">
+      <h2><span>Your text</span><span id="wc"></span></h2>
+      <textarea id="src" placeholder="Paste or type your academic writing here…" spellcheck="true"></textarea>
+    </div>
+    <div class="card">
+      <h2><span>Suggestions</span><span id="chg"></span></h2>
+      <div id="view"><span class="empty">Your text will appear here with suggestions.</span></div>
+    </div>
+  </div>
+
+  <div class="bar">
+    <button id="sample">Try a sample</button>
+    <button id="copy" class="primary">Copy text</button>
+    <button id="clear">Clear</button>
+    <label class="tg"><input type="checkbox" id="acadToggle" checked> Highlight academic words</label>
+  </div>
+  <div class="legend"><span><span class="f">word</span> has a more academic alternative (click it)</span><span><span class="a">word</span> already common in academic writing</span></div>
+
+  <div class="stats">
+    <div class="stat"><b id="sFlag">0</b><span>Suggestions</span></div>
+    <div class="stat"><b id="sAcad">0%</b><span>Academic vocabulary</span></div>
+    <div class="stat"><b id="sWords">0</b><span>Words</span></div>
+  </div>
+
+</section>
+<section id="p-para" hidden>
+  <div class="grid">
+    <div class="card"><h2><span>Source text</span></h2><textarea id="pSrc" placeholder="Paste the original passage from your source…"></textarea></div>
+    <div class="card"><h2><span>Your paraphrase</span></h2><textarea id="pMine" placeholder="Paste your version…"></textarea></div>
+  </div>
+  <div class="bar"><button id="pRun" class="primary">Compare</button><button id="pSample">Try a sample</button></div>
+  <div class="card" style="margin-top:14px"><h2><span>Result</span></h2><div id="pOut" class="out"><span class="empty">Your paraphrase will appear here with copied parts marked.</span></div></div>
+  <div class="legend"><span><span class="m-copy">word</span> same as the source</span><span><span class="m-swap">word</span> synonym swapped in a copied structure</span><span><span class="m-quote">“word”</span> quoted (not counted)</span></div>
+  <div class="stats"><div class="stat"><b id="pCopy">–</b><span>Same wording</span></div><div class="stat"><b id="pSwap">–</b><span>Synonym swaps</span></div></div>
+  <p class="note">This compares wording only. It cannot tell whether the meaning is preserved, it only compares with the source you paste, and it is not a plagiarism checker. Cite your source even when you paraphrase well.</p>
+</section>
+<section id="p-gram" hidden>
+  <div class="grid">
+    <div class="card"><h2><span>Your text</span></h2><textarea id="gSrc" placeholder="Paste or type your text…"></textarea></div>
+    <div class="card"><h2><span>Possible problems</span><span id="gCount"></span></h2><div id="gOut"><span class="empty">Press Check.</span></div></div>
+  </div>
+  <div class="bar"><button id="gRun" class="primary">Check</button><button id="gSample">Try a sample</button><span id="gStatus" class="note" role="status"></span></div>
+  <p class="note">Catches spelling, capitalisation and some basic grammar errors. It misses many grammar mistakes, so “no problems found” does not mean the text is correct. Checking runs in your browser with Harper.</p>
+</section>
+<section id="p-habit" hidden>
+  <div class="card"><h2><span>Your text</span></h2><textarea id="hSrc" placeholder="Paste a section of your paper…"></textarea></div>
+  <div class="bar"><button id="hRun" class="primary">Analyse</button><button id="hSample">Try a sample</button></div>
+  <div id="hRes" hidden>
+    <div class="stats"><div class="stat"><b id="hN">0</b><span>Sentences</span></div><div class="stat"><b id="hAvg">0</b><span>Average words</span></div><div class="stat"><b id="hSd">0</b><span>Length spread (±)</span></div><div class="stat"><b id="hLong">0</b><span>Over 40 words</span></div></div>
+    <div class="card" style="margin-top:14px"><h2><span>Sentence lengths, in order</span></h2><div id="hBars" class="hbars"></div></div>
+    <div class="card" style="margin-top:14px"><h2><span>What to look at</span></h2><ul id="hNotes"></ul></div>
+    <div class="card" style="margin-top:14px"><h2><span>Marked text</span></h2><div id="hOut" class="out"></div></div>
+    <div class="legend"><span><span class="m-copy">phrase</span> stock phrase</span><span><span class="m-swap">word</span> linking word used 3+ times</span><span><span class="m-long">sentence</span> over 40 words</span></div>
+  </div>
+  <p class="note">These are style rules of thumb. This is not an AI detector and says nothing about who wrote the text. A reference list after a “References” heading is ignored. Your text stays in your browser.</p>
+</section>
+  <details>
+    <summary>How the suggestions are made</summary>
+    <p>Each word has an <b>academic level</b> (the dots) based on how much more often it appears in research writing than in everyday English. It is measured on about 33,000 article abstracts from 12 fields (social sciences, humanities, psychology, business, economics, medicine, engineering, computer science, biology, environment, physics, mathematics; OpenAlex) and compared with general web, news, and subtitle frequency (wordfreq).</p>
+    <p>Words that can be nouns, verbs, adjectives or adverbs (“help”, “end”, “enough”) are checked against the words before and after them, using a small model trained on the tagged Brown corpus, so a suggestion appears only for the part of speech your sentence uses. A replacement is shown only when it is clearly more academic than your word by that measure. For fit, a second check looks at the words near yours: it compares them with word pairs found in about 90,000 abstracts (9 million content words) and marks each option as often used nearby, not seen nearby, or a likely clash with a common pairing such as “big data”. The SKELL link opens real example sentences for the option in context. The tool never rewrites sentences, it only offers one-word, phrase, or contraction swaps, and you decide each one. Always check that the replacement fits your sentence, because meaning and collocation depend on context.</p>
+  </details>
+  <details>
+    <summary>About and data sources</summary>
+    <p>This tool helps learners notice and practise academic vocabulary. It suggests word swaps, compares a paraphrase with its source, and flags some errors; it does not rewrite your sentences, and each change is your decision. You remain responsible for the wording and for following your course's rules on writing support.</p>
+    <p><b>Data used</b></p>
+    <p>Academic level and word pairs: research abstracts sampled from <a href="https://openalex.org" target="_blank" rel="noopener">OpenAlex</a> (open scholarly data). General English frequency: <a href="https://github.com/rspeer/wordfreq" target="_blank" rel="noopener">wordfreq</a>. Word forms: WordNet. Part-of-speech model: the tagged Brown Corpus. Spelling and basic error checks: <a href="https://github.com/Automattic/harper" target="_blank" rel="noopener">Harper</a> (Apache 2.0). Example sentences: <a href="https://skell.sketchengine.eu" target="_blank" rel="noopener">SKELL</a> by Sketch Engine, opened through the links in the suggestion box.</p>
+    <p>Suggestions come from a curated list of word, phrase and contraction swaps, kept only when the corpus shows the replacement is clearly more academic than the original.</p>
+  </details>
+  
+</div>
+<div id="pop"></div>
+
+<script>
+const DATA={"map":{"get":[{"p":"v","b":"get","o":[["obtain",5],["receive",2],["acquire",3],["achieve",4]],"n":"Check the sentence: \"get better\" or \"get to\" need different wording (see phrases)."}],"gets":[{"p":"v","b":"get","o":[["obtains",5],["receives",2],["acquires",3],["achieves",4]],"n":"Check the sentence: \"get better\" or \"get to\" need different wording (see phrases)."}],"got":[{"p":"v","b":"get","o":[["obtained",5],["received",2],["acquired",3],["achieved",4]],"n":"Check the sentence: \"get better\" or \"get to\" need different wording (see phrases)."}],"getting":[{"p":"v","b":"get","o":[["obtaining",5],["receiving",2],["acquiring",3],["achieving",4]],"n":"Check the sentence: \"get better\" or \"get to\" need different wording (see phrases)."}],"gotten":[{"p":"v","b":"get","o":[["obtained",5],["received",2],["acquired",3],["achieved",4]],"n":"Check the sentence: \"get better\" or \"get to\" need different wording (see phrases)."}],"help":[{"p":"v","b":"help","o":[["assist",3],["facilitate",5]]}],"helps":[{"p":"v","b":"help","o":[["assists",3],["facilitates",5]]}],"helped":[{"p":"v","b":"help","o":[["assisted",3],["facilitated",5]]}],"helping":[{"p":"v","b":"help","o":[["assisting",3],["facilitating",5]]}],"need":[{"p":"v","b":"need","o":[["require",3]]}],"needs":[{"p":"v","b":"need","o":[["requires",3]]}],"needed":[{"p":"v","b":"need","o":[["required",3]]}],"needing":[{"p":"v","b":"need","o":[["requiring",3]]}],"think":[{"p":"v","b":"think","o":[["consider",4]]}],"thinks":[{"p":"v","b":"think","o":[["considers",4]]}],"thought":[{"p":"v","b":"think","o":[["considered",4]]}],"thinking":[{"p":"v","b":"think","o":[["considering",4]]}],"say":[{"p":"v","b":"say","o":[["state",3],["claim",2]]}],"says":[{"p":"v","b":"say","o":[["states",3],["claims",2]]}],"said":[{"p":"v","b":"say","o":[["stated",3],["claimed",2]]}],"saying":[{"p":"v","b":"say","o":[["stating",3],["claiming",2]]}],"buy":[{"p":"v","b":"buy","o":[["purchase",3]]}],"buys":[{"p":"v","b":"buy","o":[["purchases",3]]}],"bought":[{"p":"v","b":"buy","o":[["purchased",3]]}],"buying":[{"p":"v","b":"buy","o":[["purchasing",3]]}],"start":[{"p":"v","b":"start","o":[["begin",2],["initiate",3]]}],"starts":[{"p":"v","b":"start","o":[["begins",2],["initiates",3]]}],"started":[{"p":"v","b":"start","o":[["began",2],["initiated",3]]}],"starting":[{"p":"v","b":"start","o":[["beginning",2],["initiating",3]]}],"end":[{"p":"v","b":"end","o":[["conclude",5]]}],"ends":[{"p":"v","b":"end","o":[["concludes",5]]}],"ended":[{"p":"v","b":"end","o":[["concluded",5]]}],"ending":[{"p":"v","b":"end","o":[["concluding",5]]}],"try":[{"p":"v","b":"try","o":[["attempt",3]]}],"tries":[{"p":"v","b":"try","o":[["attempts",3]]}],"tried":[{"p":"v","b":"try","o":[["attempted",3]]}],"trying":[{"p":"v","b":"try","o":[["attempting",3]]}],"check":[{"p":"v","b":"check","o":[["verify",4],["examine",5]]}],"checks":[{"p":"v","b":"check","o":[["verifies",4],["examines",5]]}],"checked":[{"p":"v","b":"check","o":[["verified",4],["examined",5]]}],"checking":[{"p":"v","b":"check","o":[["verifying",4],["examining",5]]}],"fix":[{"p":"v","b":"fix","o":[["resolve",3],["address",4]]}],"fixes":[{"p":"v","b":"fix","o":[["resolves",3],["addresses",4]]}],"fixed":[{"p":"v","b":"fix","o":[["resolved",3],["addressed",4]]}],"fixing":[{"p":"v","b":"fix","o":[["resolving",3],["addressing",4]]}],"grow":[{"p":"v","b":"grow","o":[["increase",4],["expand",3]]}],"grows":[{"p":"v","b":"grow","o":[["increases",4],["expands",3]]}],"grew":[{"p":"v","b":"grow","o":[["increased",4],["expanded",3]]}],"growing":[{"p":"v","b":"grow","o":[["increasing",4],["expanding",3]]}],"grown":[{"p":"v","b":"grow","o":[["increased",4],["expanded",3]]}],"rise":[{"p":"v","b":"rise","o":[["increase",4]]}],"rises":[{"p":"v","b":"rise","o":[["increases",4]]}],"rose":[{"p":"v","b":"rise","o":[["increased",4]]}],"rising":[{"p":"v","b":"rise","o":[["increasing",4]]}],"risen":[{"p":"v","b":"rise","o":[["increased",4]]}],"tell":[{"p":"v","b":"tell","o":[["inform",4]]}],"tells":[{"p":"v","b":"tell","o":[["informs",4]]}],"told":[{"p":"v","b":"tell","o":[["informed",4]]}],"telling":[{"p":"v","b":"tell","o":[["informing",4]]}],"talk":[{"p":"v","b":"talk","o":[["discuss",4]]}],"talks":[{"p":"v","b":"talk","o":[["discusses",4]]}],"talked":[{"p":"v","b":"talk","o":[["discussed",4]]}],"talking":[{"p":"v","b":"talk","o":[["discussing",4]]}],"find":[{"p":"v","b":"find","o":[["identify",5],["locate",3]]}],"finds":[{"p":"v","b":"find","o":[["identifies",5],["locates",3]]}],"found":[{"p":"v","b":"find","o":[["identified",5],["located",3]]}],"finding":[{"p":"v","b":"find","o":[["identifying",5],["locating",3]]}],"seem":[{"p":"v","b":"seem","o":[["appear",3]]}],"seems":[{"p":"v","b":"seem","o":[["appears",3]]}],"seemed":[{"p":"v","b":"seem","o":[["appeared",3]]}],"seeming":[{"p":"v","b":"seem","o":[["appearing",3]]}],"give":[{"p":"v","b":"give","o":[["provide",4],["offer",3]]}],"gives":[{"p":"v","b":"give","o":[["provides",4],["offers",3]]}],"gave":[{"p":"v","b":"give","o":[["provided",4],["offered",3]]}],"giving":[{"p":"v","b":"give","o":[["providing",4],["offering",3]]}],"given":[{"p":"v","b":"give","o":[["provided",4],["offered",3]]}],"stop":[{"p":"v","b":"stop","o":[["cease",2]]}],"stops":[{"p":"v","b":"stop","o":[["ceases",2]]}],"stopped":[{"p":"v","b":"stop","o":[["ceased",2]]}],"stopping":[{"p":"v","b":"stop","o":[["ceasing",2]]}],"choose":[{"p":"v","b":"choose","o":[["select",3]]}],"chooses":[{"p":"v","b":"choose","o":[["selects",3]]}],"chose":[{"p":"v","b":"choose","o":[["selected",3]]}],"choosing":[{"p":"v","b":"choose","o":[["selecting",3]]}],"chosen":[{"p":"v","b":"choose","o":[["selected",3]]}],"pick":[{"p":"v","b":"pick","o":[["select",3]]}],"picks":[{"p":"v","b":"pick","o":[["selects",3]]}],"picked":[{"p":"v","b":"pick","o":[["selected",3]]}],"picking":[{"p":"v","b":"pick","o":[["selecting",3]]}],"build":[{"p":"v","b":"build","o":[["construct",5]]}],"builds":[{"p":"v","b":"build","o":[["constructs",5]]}],"built":[{"p":"v","b":"build","o":[["constructed",5]]}],"building":[{"p":"v","b":"build","o":[["constructing",5]]}],"change":[{"p":"v","b":"change","o":[["modify",4]]}],"changes":[{"p":"v","b":"change","o":[["modifies",4]]}],"changed":[{"p":"v","b":"change","o":[["modified",4]]}],"changing":[{"p":"v","b":"change","o":[["modifying",4]]}],"explain":[{"p":"v","b":"explain","o":[["clarify",4]]}],"explains":[{"p":"v","b":"explain","o":[["clarifies",4]]}],"explained":[{"p":"v","b":"explain","o":[["clarified",4]]}],"explaining":[{"p":"v","b":"explain","o":[["clarifying",4]]}],"decide":[{"p":"v","b":"decide","o":[["determine",5]]}],"decides":[{"p":"v","b":"decide","o":[["determines",5]]}],"decided":[{"p":"v","b":"decide","o":[["determined",5]]}],"deciding":[{"p":"v","b":"decide","o":[["determining",5]]}],"happen":[{"p":"v","b":"happen","o":[["occur",4]]}],"happens":[{"p":"v","b":"happen","o":[["occurs",4]]}],"happened":[{"p":"v","b":"happen","o":[["occurred",4]]}],"happening":[{"p":"v","b":"happen","o":[["occurring",4]]}],"boost":[{"p":"v","b":"boost","o":[["enhance",5]]}],"boosts":[{"p":"v","b":"boost","o":[["enhances",5]]}],"boosted":[{"p":"v","b":"boost","o":[["enhanced",5]]}],"boosting":[{"p":"v","b":"boost","o":[["enhancing",5]]}],"thing":[{"p":"n","b":"thing","o":[["factor",5],["element",4],["aspect",4]]}],"things":[{"p":"n","b":"thing","o":[["factors",5],["elements",4],["aspects",4]]}],"way":[{"p":"n","b":"way","o":[["method",5],["approach",5]],"n":"Often fits \"in a different way\" → \"in a different manner\"; check the article."}],"ways":[{"p":"n","b":"way","o":[["methods",5],["approaches",5]],"n":"Often fits \"in a different way\" → \"in a different manner\"; check the article."}],"idea":[{"p":"n","b":"idea","o":[["concept",4],["notion",4]]}],"ideas":[{"p":"n","b":"idea","o":[["concepts",4],["notions",4]]}],"kid":[{"p":"n","b":"kid","o":[["child",2]]}],"kids":[{"p":"n","b":"kid","o":[["children",2]]}],"job":[{"p":"n","b":"job","o":[["occupation",3],["position",3]]}],"jobs":[{"p":"n","b":"job","o":[["occupations",3],["positions",3]]}],"person":[{"p":"n","b":"person","o":[["individual",4]]}],"persons":[{"p":"n","b":"person","o":[["individuals",4]]}],"answer":[{"p":"n","b":"answer","o":[["response",4],["solution",4]]}],"answers":[{"p":"n","b":"answer","o":[["responses",4],["solutions",4]]}],"chance":[{"p":"n","b":"chance","o":[["opportunity",2],["likelihood",5]]}],"chances":[{"p":"n","b":"chance","o":[["opportunities",2],["likelihoods",5]]}],"reason":[{"p":"n","b":"reason","o":[["rationale",4],["cause",2]]}],"reasons":[{"p":"n","b":"reason","o":[["rationales",4],["causes",2]]}],"mistake":[{"p":"n","b":"mistake","o":[["error",4]]}],"mistakes":[{"p":"n","b":"mistake","o":[["errors",4]]}],"worry":[{"p":"n","b":"worry","o":[["concern",3]]}],"worries":[{"p":"n","b":"worry","o":[["concerns",3]]}],"stuff":[{"p":"n","b":"stuff","o":[["material",4],["content",4]]}],"trouble":[{"p":"n","b":"trouble","o":[["difficulty",4]]}],"troubles":[{"p":"n","b":"trouble","o":[["difficulties",4]]}],"boss":[{"p":"n","b":"boss","o":[["supervisor",3],["employer",3]]}],"bosses":[{"p":"n","b":"boss","o":[["supervisors",3],["employers",3]]}],"big":[{"p":"a","b":"big","o":[["substantial",4],["considerable",4]]}],"bigger":[{"p":"a","b":"big","o":[["more substantial",4],["more considerable",4]]}],"biggest":[{"p":"a","b":"big","o":[["most substantial",4],["most considerable",4]]}],"good":[{"p":"a","b":"good","o":[["beneficial",4],["positive",5],["favorable",4],["effective",5]]}],"better":[{"p":"a","b":"good","o":[["more beneficial",4],["more positive",5],["more favorable",4],["more effective",5]]}],"best":[{"p":"a","b":"good","o":[["most beneficial",4],["most positive",5],["most favorable",4],["most effective",5]]}],"bad":[{"p":"a","b":"bad","o":[["negative",4],["adverse",5],["detrimental",4]]}],"worse":[{"p":"a","b":"bad","o":[["more negative",4],["more adverse",5],["more detrimental",4]]},{"p":"a","b":"wrong","o":[["more incorrect",3],["more inaccurate",3]]}],"worst":[{"p":"a","b":"bad","o":[["most negative",4],["most adverse",5],["most detrimental",4]]},{"p":"a","b":"wrong","o":[["most incorrect",3],["most inaccurate",3]]}],"hard":[{"p":"a","b":"hard","o":[["difficult",3],["challenging",4]]}],"harder":[{"p":"a","b":"hard","o":[["more difficult",3],["more challenging",4]]}],"hardest":[{"p":"a","b":"hard","o":[["most difficult",3],["most challenging",4]]}],"easy":[{"p":"a","b":"easy","o":[["straightforward",4]]}],"easier":[{"p":"a","b":"easy","o":[["more straightforward",4]]}],"easiest":[{"p":"a","b":"easy","o":[["most straightforward",4]]}],"enough":[{"p":"a","b":"enough","o":[["sufficient",4],["adequate",4]]},{"p":"r","b":"enough","o":[["sufficiently",4],["adequately",4]]}],"enougher":[{"p":"a","b":"enough","o":[["more sufficient",4],["more adequate",4]]}],"enoughest":[{"p":"a","b":"enough","o":[["most sufficient",4],["most adequate",4]]}],"wrong":[{"p":"a","b":"wrong","o":[["incorrect",3],["inaccurate",3]]}],"clear":[{"p":"a","b":"clear","o":[["evident",4],["apparent",3]]}],"clearer":[{"p":"a","b":"clear","o":[["more evident",4],["more apparent",3]]}],"clearest":[{"p":"a","b":"clear","o":[["most evident",4],["most apparent",3]]}],"sure":[{"p":"a","b":"sure","o":[["certain",3]]}],"surer":[{"p":"a","b":"sure","o":[["more certain",3]]}],"surest":[{"p":"a","b":"sure","o":[["most certain",3]]}],"new":[{"p":"a","b":"new","o":[["novel",5],["recent",4]],"n":"\"Novel\" fits new ideas, methods, or findings."}],"newer":[{"p":"a","b":"new","o":[["more novel",5],["recenter",4]],"n":"\"Novel\" fits new ideas, methods, or findings."}],"newest":[{"p":"a","b":"new","o":[["most novel",5],["recentest",4]],"n":"\"Novel\" fits new ideas, methods, or findings."}],"huge":[{"p":"a","b":"huge","o":[["substantial",4],["considerable",4]]}],"huger":[{"p":"a","b":"huge","o":[["more substantial",4],["more considerable",4]]}],"hugest":[{"p":"a","b":"huge","o":[["most substantial",4],["most considerable",4]]}],"same":[{"p":"a","b":"same","o":[["identical",4],["equivalent",4]]}],"samer":[{"p":"a","b":"same","o":[["more identical",4],["more equivalent",4]]}],"samest":[{"p":"a","b":"same","o":[["most identical",4],["most equivalent",4]]}],"strange":[{"p":"a","b":"strange","o":[["unusual",2],["anomalous",5]]}],"stranger":[{"p":"a","b":"strange","o":[["more unusual",2],["more anomalous",5]]}],"strangest":[{"p":"a","b":"strange","o":[["most unusual",2],["most anomalous",5]]}],"usual":[{"p":"a","b":"usual","o":[["typical",3],["conventional",5]]}],"usualer":[{"p":"a","b":"usual","o":[["more typical",3],["more conventional",5]]}],"usualest":[{"p":"a","b":"usual","o":[["most typical",3],["most conventional",5]]}],"slow":[{"p":"a","b":"slow","o":[["gradual",4]]}],"slower":[{"p":"a","b":"slow","o":[["more gradual",4]]}],"slowest":[{"p":"a","b":"slow","o":[["most gradual",4]]}],"cheap":[{"p":"a","b":"cheap","o":[["inexpensive",3],["affordable",3]]}],"cheaper":[{"p":"a","b":"cheap","o":[["more inexpensive",3],["more affordable",3]]}],"cheapest":[{"p":"a","b":"cheap","o":[["most inexpensive",3],["most affordable",3]]}],"worried":[{"p":"a","b":"worried","o":[["concerned",3]]}],"worrieder":[{"p":"a","b":"worried","o":[["more concerned",3]]}],"worriedest":[{"p":"a","b":"worried","o":[["most concerned",3]]}],"tough":[{"p":"a","b":"tough","o":[["challenging",4],["demanding",3]]}],"tougher":[{"p":"a","b":"tough","o":[["more challenging",4],["more demanding",3]]}],"toughest":[{"p":"a","b":"tough","o":[["most challenging",4],["most demanding",3]]}],"tiny":[{"p":"a","b":"tiny","o":[["minimal",5],["negligible",5]]}],"tinier":[{"p":"a","b":"tiny","o":[["more minimal",5],["more negligible",5]]}],"tiniest":[{"p":"a","b":"tiny","o":[["most minimal",5],["most negligible",5]]}],"very":[{"p":"r","b":"very","o":[["highly",4],["particularly",4],["considerably",4]]}],"really":[{"p":"r","b":"really","o":[["genuinely",1],["considerably",4]]}],"mostly":[{"p":"r","b":"mostly","o":[["primarily",4],["largely",3]]}],"also":[{"p":"r","b":"also","o":[["additionally",5],["moreover",5]]}],"so":[{"p":"r","b":"so","o":[["therefore",4],["consequently",5],["thus",4]],"n":"Use \"therefore/thus\" only for a result or conclusion; keep \"so that\" as it is."}],"maybe":[{"p":"r","b":"maybe","o":[["perhaps",2],["possibly",2]]}],"about":[{"p":"r","b":"about","o":[["approximately",4],["roughly",2]],"n":"Only when \"about\" means \"approximately\" before a number."}],"often":[{"p":"r","b":"often","o":[["frequently",4]]}],"usually":[{"p":"r","b":"usually","o":[["typically",3],["generally",3]]}],"nearly":[{"p":"r","b":"nearly","o":[["approximately",4]]}],"too":[{"p":"r","b":"too","o":[["excessively",3]],"n":"Only when \"too\" means \"excessively\", not \"also\"."}],"quickly":[{"p":"r","b":"quickly","o":[["rapidly",4]]}],"slowly":[{"p":"r","b":"slowly","o":[["gradually",4]]}],"totally":[{"p":"r","b":"totally","o":[["completely",2]]}],"hardly":[{"p":"r","b":"hardly","o":[["scarcely",3],["rarely",3]]}],"find out":[{"p":"phrasal","b":"find out","o":[["determine",5],["discover",3]]}],"finds out":[{"p":"phrasal","b":"find out","o":[["determines",5],["discovers",3]]}],"found out":[{"p":"phrasal","b":"find out","o":[["determined",5],["discovered",3]]}],"finding out":[{"p":"phrasal","b":"find out","o":[["determining",5],["discovering",3]]}],"look at":[{"p":"phrasal","b":"look at","o":[["examine",5],["consider",4]]}],"looks at":[{"p":"phrasal","b":"look at","o":[["examines",5],["considers",4]]}],"looked at":[{"p":"phrasal","b":"look at","o":[["examined",5],["considered",4]]}],"looking at":[{"p":"phrasal","b":"look at","o":[["examining",5],["considering",4]]}],"look into":[{"p":"phrasal","b":"look into","o":[["investigate",5]]}],"looks into":[{"p":"phrasal","b":"look into","o":[["investigates",5]]}],"looked into":[{"p":"phrasal","b":"look into","o":[["investigated",5]]}],"looking into":[{"p":"phrasal","b":"look into","o":[["investigating",5]]}],"look for":[{"p":"phrasal","b":"look for","o":[["seek",3]]}],"looks for":[{"p":"phrasal","b":"look for","o":[["seeks",3]]}],"looked for":[{"p":"phrasal","b":"look for","o":[["sought",3]]}],"looking for":[{"p":"phrasal","b":"look for","o":[["seeking",3]]}],"come up with":[{"p":"phrasal","b":"come up with","o":[["devise",4],["propose",5]]}],"comes up with":[{"p":"phrasal","b":"come up with","o":[["devises",4],["proposes",5]]}],"came up with":[{"p":"phrasal","b":"come up with","o":[["devised",4],["proposed",5]]}],"coming up with":[{"p":"phrasal","b":"come up with","o":[["devising",4],["proposing",5]]}],"deal with":[{"p":"phrasal","b":"deal with","o":[["address",4],["manage",3]]}],"deals with":[{"p":"phrasal","b":"deal with","o":[["addresses",4],["manages",3]]}],"dealt with":[{"p":"phrasal","b":"deal with","o":[["addressed",4],["managed",3]]}],"dealing with":[{"p":"phrasal","b":"deal with","o":[["addressing",4],["managing",3]]}],"point out":[{"p":"phrasal","b":"point out","o":[["indicate",5],["highlight",4]]}],"points out":[{"p":"phrasal","b":"point out","o":[["indicates",5],["highlights",4]]}],"pointed out":[{"p":"phrasal","b":"point out","o":[["indicated",5],["highlighted",4]]}],"pointing out":[{"p":"phrasal","b":"point out","o":[["indicating",5],["highlighting",4]]}],"carry out":[{"p":"phrasal","b":"carry out","o":[["conduct",3],["perform",3]]}],"carries out":[{"p":"phrasal","b":"carry out","o":[["conducts",3],["performs",3]]}],"carried out":[{"p":"phrasal","b":"carry out","o":[["conducted",3],["performed",3]]}],"carrying out":[{"p":"phrasal","b":"carry out","o":[["conducting",3],["performing",3]]}],"set up":[{"p":"phrasal","b":"set up","o":[["establish",4]]}],"sets up":[{"p":"phrasal","b":"set up","o":[["establishes",4]]}],"setting up":[{"p":"phrasal","b":"set up","o":[["establishing",4]]}],"turn out":[{"p":"phrasal","b":"turn out","o":[["prove",4]]}],"turns out":[{"p":"phrasal","b":"turn out","o":[["proves",4]]}],"turned out":[{"p":"phrasal","b":"turn out","o":[["proved",4]]}],"turning out":[{"p":"phrasal","b":"turn out","o":[["proving",4]]}],"bring up":[{"p":"phrasal","b":"bring up","o":[["raise",2],["mention",1]]}],"brings up":[{"p":"phrasal","b":"bring up","o":[["raises",2],["mentions",1]]}],"brought up":[{"p":"phrasal","b":"bring up","o":[["raised",2],["mentioned",1]]}],"bringing up":[{"p":"phrasal","b":"bring up","o":[["raising",2],["mentioning",1]]}],"go up":[{"p":"phrasal","b":"go up","o":[["increase",4],["rise",3]]}],"goes up":[{"p":"phrasal","b":"go up","o":[["increases",4],["rises",3]]}],"went up":[{"p":"phrasal","b":"go up","o":[["increased",4],["rose",3]]}],"going up":[{"p":"phrasal","b":"go up","o":[["increasing",4],["rising",3]]}],"gone up":[{"p":"phrasal","b":"go up","o":[["increased",4],["risen",3]]}],"go down":[{"p":"phrasal","b":"go down","o":[["decrease",5],["decline",4]]}],"goes down":[{"p":"phrasal","b":"go down","o":[["decreases",5],["declines",4]]}],"went down":[{"p":"phrasal","b":"go down","o":[["decreased",5],["declined",4]]}],"going down":[{"p":"phrasal","b":"go down","o":[["decreasing",5],["declining",4]]}],"gone down":[{"p":"phrasal","b":"go down","o":[["decreased",5],["declined",4]]}],"put up with":[{"p":"phrasal","b":"put up with","o":[["tolerate",2]]}],"puts up with":[{"p":"phrasal","b":"put up with","o":[["tolerates",2]]}],"putting up with":[{"p":"phrasal","b":"put up with","o":[["tolerating",2]]}],"figure out":[{"p":"phrasal","b":"figure out","o":[["determine",5]]}],"figures out":[{"p":"phrasal","b":"figure out","o":[["determines",5]]}],"figured out":[{"p":"phrasal","b":"figure out","o":[["determined",5]]}],"figuring out":[{"p":"phrasal","b":"figure out","o":[["determining",5]]}],"make sure":[{"p":"phrasal","b":"make sure","o":[["ensure",4]]}],"makes sure":[{"p":"phrasal","b":"make sure","o":[["ensures",4]]}],"made sure":[{"p":"phrasal","b":"make sure","o":[["ensured",4]]}],"making sure":[{"p":"phrasal","b":"make sure","o":[["ensuring",4]]}],"sum up":[{"p":"phrasal","b":"sum up","o":[["summarize",5]]}],"sums up":[{"p":"phrasal","b":"sum up","o":[["summarizes",5]]}],"summed up":[{"p":"phrasal","b":"sum up","o":[["summarized",5]]}],"summing up":[{"p":"phrasal","b":"sum up","o":[["summarizing",5]]}],"give up":[{"p":"phrasal","b":"give up","o":[["abandon",1]]}],"gives up":[{"p":"phrasal","b":"give up","o":[["abandons",1]]}],"gave up":[{"p":"phrasal","b":"give up","o":[["abandoned",1]]}],"giving up":[{"p":"phrasal","b":"give up","o":[["abandoning",1]]}],"given up":[{"p":"phrasal","b":"give up","o":[["abandoned",1]]}],"ask for":[{"p":"phrasal","b":"ask for","o":[["request",2]]}],"asks for":[{"p":"phrasal","b":"ask for","o":[["requests",2]]}],"asked for":[{"p":"phrasal","b":"ask for","o":[["requested",2]]}],"asking for":[{"p":"phrasal","b":"ask for","o":[["requesting",2]]}],"take part in":[{"p":"phrasal","b":"take part in","o":[["participate in",3]]}],"takes part in":[{"p":"phrasal","b":"take part in","o":[["participates in",3]]}],"took part in":[{"p":"phrasal","b":"take part in","o":[["participated in",3]]}],"taking part in":[{"p":"phrasal","b":"take part in","o":[["participating in",3]]}],"taken part in":[{"p":"phrasal","b":"take part in","o":[["participated in",3]]}],"go on":[{"p":"phrasal","b":"go on","o":[["continue",2]]}],"goes on":[{"p":"phrasal","b":"go on","o":[["continues",2]]}],"went on":[{"p":"phrasal","b":"go on","o":[["continued",2]]}],"going on":[{"p":"phrasal","b":"go on","o":[["continuing",2]]}],"gone on":[{"p":"phrasal","b":"go on","o":[["continued",2]]}],"get better":[{"p":"phrasal","b":"get better","o":[["improve",5]]}],"gets better":[{"p":"phrasal","b":"get better","o":[["improves",5]]}],"got better":[{"p":"phrasal","b":"get better","o":[["improved",5]]}],"getting better":[{"p":"phrasal","b":"get better","o":[["improving",5]]}],"gotten better":[{"p":"phrasal","b":"get better","o":[["improved",5]]}],"get worse":[{"p":"phrasal","b":"get worse","o":[["deteriorate",0]]}],"gets worse":[{"p":"phrasal","b":"get worse","o":[["deteriorates",0]]}],"got worse":[{"p":"phrasal","b":"get worse","o":[["deteriorated",0]]}],"getting worse":[{"p":"phrasal","b":"get worse","o":[["deteriorating",0]]}],"gotten worse":[{"p":"phrasal","b":"get worse","o":[["deteriorated",0]]}],"make up":[{"p":"phrasal","b":"make up","o":[["constitute",4]]}],"makes up":[{"p":"phrasal","b":"make up","o":[["constitutes",4]]}],"made up":[{"p":"phrasal","b":"make up","o":[["constituted",4]]}],"making up":[{"p":"phrasal","b":"make up","o":[["constituting",4]]}],"cut down":[{"p":"phrasal","b":"cut down","o":[["reduce",4]]}],"cuts down":[{"p":"phrasal","b":"cut down","o":[["reduces",4]]}],"cutting down":[{"p":"phrasal","b":"cut down","o":[["reducing",4]]}],"stand for":[{"p":"phrasal","b":"stand for","o":[["represent",4]]}],"stands for":[{"p":"phrasal","b":"stand for","o":[["represents",4]]}],"stood for":[{"p":"phrasal","b":"stand for","o":[["represented",4]]}],"standing for":[{"p":"phrasal","b":"stand for","o":[["representing",4]]}],"run out of":[{"p":"phrasal","b":"run out of","o":[["exhaust",2]]}],"runs out of":[{"p":"phrasal","b":"run out of","o":[["exhausts",2]]}],"ran out of":[{"p":"phrasal","b":"run out of","o":[["exhausted",2]]}],"running out of":[{"p":"phrasal","b":"run out of","o":[["exhausting",2]]}],"take into account":[{"p":"phrasal","b":"take into account","o":[["consider",4]]}],"takes into account":[{"p":"phrasal","b":"take into account","o":[["considers",4]]}],"took into account":[{"p":"phrasal","b":"take into account","o":[["considered",4]]}],"taking into account":[{"p":"phrasal","b":"take into account","o":[["considering",4]]}],"taken into account":[{"p":"phrasal","b":"take into account","o":[["considered",4]]}],"speed up":[{"p":"phrasal","b":"speed up","o":[["accelerate",4]]}],"speeds up":[{"p":"phrasal","b":"speed up","o":[["accelerates",4]]}],"sped up":[{"p":"phrasal","b":"speed up","o":[["accelerated",4]]}],"speeding up":[{"p":"phrasal","b":"speed up","o":[["accelerating",4]]}],"back up":[{"p":"phrasal","b":"back up","o":[["support",3]]}],"backs up":[{"p":"phrasal","b":"back up","o":[["supports",3]]}],"backed up":[{"p":"phrasal","b":"back up","o":[["supported",3]]}],"backing up":[{"p":"phrasal","b":"back up","o":[["supporting",3]]}],"work out":[{"p":"phrasal","b":"work out","o":[["determine",5]]}],"works out":[{"p":"phrasal","b":"work out","o":[["determines",5]]}],"worked out":[{"p":"phrasal","b":"work out","o":[["determined",5]]}],"working out":[{"p":"phrasal","b":"work out","o":[["determining",5]]}],"show up":[{"p":"phrasal","b":"show up","o":[["appear",3]]}],"shows up":[{"p":"phrasal","b":"show up","o":[["appears",3]]}],"showed up":[{"p":"phrasal","b":"show up","o":[["appeared",3]]}],"showing up":[{"p":"phrasal","b":"show up","o":[["appearing",3]]}],"shown up":[{"p":"phrasal","b":"show up","o":[["appeared",3]]}],"keep on":[{"p":"phrasal","b":"keep on","o":[["continue",2]]}],"keeps on":[{"p":"phrasal","b":"keep on","o":[["continues",2]]}],"kept on":[{"p":"phrasal","b":"keep on","o":[["continued",2]]}],"keeping on":[{"p":"phrasal","b":"keep on","o":[["continuing",2]]}],"wrap up":[{"p":"phrasal","b":"wrap up","o":[["conclude",5]]}],"wraps up":[{"p":"phrasal","b":"wrap up","o":[["concludes",5]]}],"wrapped up":[{"p":"phrasal","b":"wrap up","o":[["concluded",5]]}],"wrapping up":[{"p":"phrasal","b":"wrap up","o":[["concluding",5]]}],"bring about":[{"p":"phrasal","b":"bring about","o":[["cause",2]]}],"brings about":[{"p":"phrasal","b":"bring about","o":[["causes",2]]}],"brought about":[{"p":"phrasal","b":"bring about","o":[["caused",2]]}],"bringing about":[{"p":"phrasal","b":"bring about","o":[["causing",2]]}],"get rid of":[{"p":"phrasal","b":"get rid of","o":[["eliminate",3]]}],"gets rid of":[{"p":"phrasal","b":"get rid of","o":[["eliminates",3]]}],"got rid of":[{"p":"phrasal","b":"get rid of","o":[["eliminated",3]]}],"getting rid of":[{"p":"phrasal","b":"get rid of","o":[["eliminating",3]]}],"gotten rid of":[{"p":"phrasal","b":"get rid of","o":[["eliminated",3]]}],"think about":[{"p":"phrasal","b":"think about","o":[["consider",4]]}],"thinks about":[{"p":"phrasal","b":"think about","o":[["considers",4]]}],"thought about":[{"p":"phrasal","b":"think about","o":[["considered",4]]}],"thinking about":[{"p":"phrasal","b":"think about","o":[["considering",4]]}],"talk about":[{"p":"phrasal","b":"talk about","o":[["discuss",4]]}],"talks about":[{"p":"phrasal","b":"talk about","o":[["discusses",4]]}],"talked about":[{"p":"phrasal","b":"talk about","o":[["discussed",4]]}],"talking about":[{"p":"phrasal","b":"talk about","o":[["discussing",4]]}],"a lot of":[{"p":"phrase","b":"a lot of","o":[["numerous",0],["many",0],["a considerable number of",0]]}],"lots of":[{"p":"phrase","b":"lots of","o":[["numerous",0],["many",0]]}],"plenty of":[{"p":"phrase","b":"plenty of","o":[["ample",0],["numerous",0]]}],"kind of":[{"p":"phrase","b":"kind of","o":[["somewhat",0],["rather",0]]}],"sort of":[{"p":"phrase","b":"sort of","o":[["somewhat",0],["rather",0]]}],"a bit":[{"p":"phrase","b":"a bit","o":[["slightly",0],["somewhat",0]]}],"a little":[{"p":"phrase","b":"a little","o":[["slightly",0]]}],"because of":[{"p":"phrase","b":"because of","o":[["due to",0],["owing to",0]]}],"in the end":[{"p":"phrase","b":"in the end","o":[["ultimately",0],["eventually",0]]}],"right now":[{"p":"phrase","b":"right now","o":[["currently",0]]}],"as well as":[{"p":"phrase","b":"as well as","o":[["in addition to",0]]}],"in spite of":[{"p":"phrase","b":"in spite of","o":[["despite",0]]}],"a lot":[{"p":"phrase","b":"a lot","o":[["considerably",0],["substantially",0]]}],"a few":[{"p":"phrase","b":"a few","o":[["several",0]]}],"big deal":[{"p":"phrase","b":"big deal","o":[["significant matter",0]]}],"lots":[{"p":"phrase","b":"lots","o":[["numerous",0]]}],"all the time":[{"p":"phrase","b":"all the time","o":[["continually",0],["constantly",0]]}],"at the moment":[{"p":"phrase","b":"at the moment","o":[["currently",0]]}],"sooner or later":[{"p":"phrase","b":"sooner or later","o":[["eventually",0]]}],"by the way":[{"p":"phrase","b":"by the way","o":[["incidentally",0]]}],"don't":[{"p":"contraction","b":"don't","o":[["do not",0]]}],"doesn't":[{"p":"contraction","b":"doesn't","o":[["does not",0]]}],"didn't":[{"p":"contraction","b":"didn't","o":[["did not",0]]}],"can't":[{"p":"contraction","b":"can't","o":[["cannot",0]]}],"couldn't":[{"p":"contraction","b":"couldn't","o":[["could not",0]]}],"won't":[{"p":"contraction","b":"won't","o":[["will not",0]]}],"wouldn't":[{"p":"contraction","b":"wouldn't","o":[["would not",0]]}],"shouldn't":[{"p":"contraction","b":"shouldn't","o":[["should not",0]]}],"isn't":[{"p":"contraction","b":"isn't","o":[["is not",0]]}],"aren't":[{"p":"contraction","b":"aren't","o":[["are not",0]]}],"wasn't":[{"p":"contraction","b":"wasn't","o":[["was not",0]]}],"weren't":[{"p":"contraction","b":"weren't","o":[["were not",0]]}],"hasn't":[{"p":"contraction","b":"hasn't","o":[["has not",0]]}],"haven't":[{"p":"contraction","b":"haven't","o":[["have not",0]]}],"hadn't":[{"p":"contraction","b":"hadn't","o":[["had not",0]]}],"it's":[{"p":"contraction","b":"it's","o":[["it is",0]]}],"that's":[{"p":"contraction","b":"that's","o":[["that is",0]]}],"there's":[{"p":"contraction","b":"there's","o":[["there is",0]]}],"i'm":[{"p":"contraction","b":"i'm","o":[["I am",0]]}],"they're":[{"p":"contraction","b":"they're","o":[["they are",0]]}],"we're":[{"p":"contraction","b":"we're","o":[["we are",0]]}],"you're":[{"p":"contraction","b":"you're","o":[["you are",0]]}],"we've":[{"p":"contraction","b":"we've","o":[["we have",0]]}],"they've":[{"p":"contraction","b":"they've","o":[["they have",0]]}],"i've":[{"p":"contraction","b":"i've","o":[["I have",0]]}],"i'll":[{"p":"contraction","b":"i'll","o":[["I will",0]]}],"we'll":[{"p":"contraction","b":"we'll","o":[["we will",0]]}],"they'll":[{"p":"contraction","b":"they'll","o":[["they will",0]]}],"let's":[{"p":"contraction","b":"let's","o":[["let us",0]]}],"what's":[{"p":"contraction","b":"what's","o":[["what is",0]]}],"doesn’t":[{"p":"contraction","b":"doesn’t","o":[["does not",0]]}],"don’t":[{"p":"contraction","b":"don’t","o":[["do not",0]]}],"can’t":[{"p":"contraction","b":"can’t","o":[["cannot",0]]}],"it’s":[{"p":"contraction","b":"it’s","o":[["it is",0]]}]},"acad":{"processing":5,"intervention":5,"significance":5,"resistance":4,"objectives":5,"reliable":4,"mapping":5,"diffusion":5,"research":5,"integrate":5,"recommended":4,"phases":5,"features":4,"proportion":5,"overview":4,"patterns":5,"sources":4,"roles":4,"thereby":5,"article":5,"commonly":4,"analytic":5,"adopting":4,"measure":4,"considering":4,"statistics":4,"competitive":4,"superior":4,"targeted":4,"gap":4,"identify":5,"variable":5,"indicates":4,"region":4,"precise":4,"prove":4,"resources":4,"implementing":5,"medium":4,"estimating":5,"semi":4,"introduces":5,"techniques":5,"requirements":4,"methods":5,"concluded":4,"regarding":4,"nevertheless":4,"assessing":5,"application":5,"challenging":4,"observations":5,"gaps":5,"specific":4,"importance":5,"successfully":4,"determined":5,"limitation":4,"feasibility":5,"substantially":4,"spectrum":5,"regard":4,"investigations":4,"existing":4,"examination":4,"developments":4,"employed":5,"growth":5,"differ":4,"structured":5,"extent":4,"reduced":5,"range":4,"skills":4,"involving":4,"calculation":5,"positively":5,"magnitude":5,"combining":5,"biological":5,"ensure":4,"partial":5,"consistency":5,"modelling":5,"condition":4,"cross":4,"type":4,"interpretation":4,"volume":4,"used":4,"knowledge":4,"chain":4,"principle":4,"simulation":5,"extension":4,"reviewed":4,"decrease":5,"categories":4,"practices":5,"targets":4,"overall":4,"establishing":4,"selective":4,"applicable":4,"aiming":4,"adaptive":5,"novel":5,"learning":5,"defined":5,"identification":5,"population":4,"experiments":5,"correlated":5,"formation":5,"supports":4,"generated":5,"scales":5,"studied":5,"particularly":4,"comparisons":5,"predicted":5,"document":4,"comprehensive":5,"model":5,"evolution":5,"visual":4,"reliability":5,"implementation":5,"treated":4,"obtain":5,"obtaining":4,"elements":4,"requirement":4,"method":5,"simultaneously":5,"variations":5,"solve":4,"calculated":5,"traditional":4,"heterogeneous":5,"threshold":5,"exploration":4,"specified":4,"beneficial":4,"zero":4,"disease":4,"behavior":5,"meaningful":4,"comparative":5,"evaluations":5,"differential":5,"forming":4,"respectively":5,"remote":4,"suggests":4,"technologies":5,"percentage":4,"construct":5,"relevance":5,"examines":5,"aim":5,"algorithms":5,"characteristics":5,"applications":5,"outcome":5,"network":4,"cycle":4,"policies":4,"controlled":4,"external":4,"describes":4,"implies":4,"ratios":5,"complexity":5,"classification":5,"demonstrated":5,"assessed":5,"patients":5,"independent":4,"analyzed":5,"diagnostic":5,"levels":4,"dynamics":5,"fixed":4,"non":4,"assisted":4,"analysis":5,"promising":5,"barriers":5,"affects":5,"comprising":4,"risk":4,"induced":5,"strategy":4,"concerning":4,"process":4,"evolving":5,"representation":4,"reveal":4,"highly":4,"experiences":4,"direct":4,"influenced":5,"interpreted":4,"hypothesis":5,"minimal":5,"consist":4,"variation":5,"level":4,"varies":4,"improved":5,"economy":4,"estimate":5,"effect":5,"determine":5,"relatively":4,"aimed":5,"optimal":5,"explores":5,"shifts":4,"experimental":5,"sections":4,"consequences":4,"statistically":5,"stability":5,"field":4,"determination":5,"hierarchical":5,"solution":4,"flexible":4,"dependent":5,"variables":5,"decisions":4,"conclusion":5,"impact":5,"proved":4,"signal":4,"procedure":4,"enables":5,"effectiveness":5,"economic":4,"randomly":5,"depends":4,"comparable":4,"robust":5,"energy":4,"dynamic":5,"pattern":4,"characterize":5,"carried":4,"integration":5,"advances":4,"tool":5,"cases":4,"incorporate":4,"survey":5,"propose":5,"empirical":5,"conventional":5,"observe":4,"aims":5,"different":4,"increasing":5,"restricted":4,"accounting":5,"health":4,"enhance":5,"suitable":5,"spatial":5,"formal":4,"trends":4,"illustrated":4,"assessments":5,"integral":5,"tests":4,"promote":4,"image":4,"subjects":5,"continuous":5,"inter":4,"comparison":5,"focused":4,"directions":4,"adoption":5,"aged":4,"enhances":5,"principles":4,"adopted":4,"phenomenon":5,"error":5,"questionnaire":5,"outcomes":5,"aspects":5,"operational":5,"contribute":5,"greater":4,"detect":5,"strategies":5,"usage":4,"terms":4,"highlight":4,"increased":5,"reflecting":4,"creation":4,"interventions":5,"composite":5,"efficiency":5,"recommendations":4,"qualitative":5,"emergence":5,"processes":5,"vary":4,"addition":4,"limitations":5,"obtained":5,"guidelines":4,"technological":5,"results":5,"introduction":4,"paths":4,"indicators":5,"validated":5,"regional":4,"literature":5,"variability":5,"constructed":5,"synthesis":5,"predict":5,"treatment":5,"solutions":5,"widely":4,"introduced":4,"context":5,"dual":4,"main":4,"ensuring":5,"studies":5,"technique":5,"task":4,"containing":4,"transfer":4,"depth":4,"storage":4,"undertaken":4,"consists":4,"cultural":4,"limits":4,"sequence":4,"ability":4,"affected":4,"provides":5,"scope":4,"education":4,"contributions":4,"various":4,"analyze":5,"patient":4,"controlling":4,"quality":4,"considers":4,"occurrence":5,"feedback":4,"stable":4,"financial":4,"responses":5,"modified":5,"development":4,"boundaries":4,"collaboration":4,"selecting":4,"characterization":5,"incorporating":5,"cycles":5,"electronic":4,"algorithm":5,"laboratory":4,"influencing":5,"severe":4,"management":4,"statistical":5,"acquisition":4,"transport":4,"generating":5,"extracted":5,"contribution":5,"capture":4,"oriented":5,"adapted":4,"concept":4,"extensive":4,"exploring":4,"size":4,"environmental":5,"fundamental":5,"concentration":5,"insufficient":5,"scientific":4,"factors":5,"samples":5,"absence":4,"evaluation":5,"ratio":5,"increasingly":4,"expanding":4,"persistent":4,"consequently":5,"information":4,"enhancing":5,"coordination":5,"value":4,"recorded":4,"comparing":4,"input":5,"limit":4,"evaluating":5,"examined":5,"distributed":5,"trend":4,"minimize":5,"regression":5,"screening":4,"benefits":4,"tested":5,"extending":4,"composed":4,"consistently":4,"utilized":5,"coefficients":5,"widespread":4,"examining":5,"promoting":4,"depend":4,"performance":5,"indicate":5,"measured":5,"evaluate":5,"risks":5,"resource":5,"conducted":5,"explore":5,"determines":4,"period":4,"considerable":4,"favorable":4,"practitioners":5,"belonging":4,"internal":4,"distinct":5,"phenomena":5,"structural":5,"increases":5,"revealed":5,"namely":5,"surveys":5,"affecting":4,"improves":5,"preliminary":4,"illustrate":5,"moreover":5,"applying":4,"formula":5,"improvement":5,"developed":5,"output":4,"factor":5,"shift":4,"theory":5,"reduce":4,"analyzing":5,"individuals":4,"framework":5,"groups":4,"accurate":4,"appropriate":4,"element":4,"feasible":5,"limited":4,"procedures":4,"fields":4,"target":4,"approach":5,"ranging":4,"conclude":5,"suggesting":4,"concepts":5,"balanced":4,"interviews":5,"objective":5,"innovative":5,"divided":4,"diversity":5,"sizes":4,"diverse":5,"emerging":5,"within":4,"particular":4,"effective":5,"suggested":4,"utilizing":5,"equivalent":4,"presenting":4,"improve":5,"environments":5,"architecture":4,"recognition":4,"insight":4,"global":4,"generalized":5,"selected":4,"instrument":4,"requiring":4,"delay":4,"yielded":5,"computational":5,"analysed":5,"constraints":5,"facilitate":5,"selection":4,"sector":4,"detailed":4,"validation":5,"functional":5,"showed":5,"production":4,"overcome":4,"developing":4,"mechanism":5,"efficient":5,"classical":5,"employs":5,"notably":4,"aspect":4,"compared":5,"policy":4,"enhanced":5,"reflect":4,"digital":5,"relationship":4,"status":4,"measuring":5,"hybrid":5,"database":4,"doi":5,"influence":5,"integrating":5,"sensitivity":5,"analyses":5,"effects":5,"observed":5,"demonstrating":5,"devices":4,"involves":4,"validate":5,"difference":4,"performed":5,"contrast":4,"response":4,"furthermore":5,"authors":5,"decreased":5,"findings":5,"result":4,"providing":4,"assumption":4,"primarily":4,"relationships":4,"sample":5,"reducing":5,"mode":4,"purpose":4,"probability":5,"varying":5,"instruments":4,"analytical":5,"analyse":5,"text":4,"design":4,"adaptation":5,"accordingly":4,"presence":4,"implemented":5,"specialized":4,"rates":4,"identifying":5,"current":4,"consumption":5,"reduces":5,"core":4,"self":4,"random":4,"adjusted":4,"tools":4,"standard":4,"achieve":4,"expansion":4,"flow":5,"systems":5,"discussion":4,"constant":4,"content":4,"confirm":4,"consistent":4,"addressing":5,"validity":5,"indicator":5,"discussed":5,"lower":4,"indicating":5,"demonstrate":5,"critical":4,"sensitive":4,"affect":4,"addressed":4,"testing":4,"considerations":5,"availability":5,"recent":4,"equation":5,"describing":4,"orientation":5,"differences":5,"controls":4,"higher":4,"highlighted":4,"varied":5,"implications":5,"components":5,"exhibit":4,"negatively":5,"solving":5,"uses":4,"between":4,"increase":4,"scenarios":5,"highlighting":5,"perspectives":5,"potential":5,"specifically":4,"quantitative":5,"correlations":5,"presented":5,"conclusions":5,"rapid":4,"resulted":4,"collected":5,"inherent":4,"occurs":4,"maintaining":4,"basis":4,"software":4,"understanding":5,"estimated":4,"summary":4,"challenges":5,"awareness":4,"evaluated":5,"relations":4,"investigating":4,"rapidly":4,"bias":5,"pronounced":4,"parameters":5,"determining":5,"prediction":5,"consideration":4,"quantity":4,"estimates":5,"emphasize":5,"exposure":5,"employing":5,"subsequent":4,"isolated":4,"mainly":4,"combined":4,"assumptions":5,"criteria":5,"adequate":4,"allows":4,"approaches":5,"stages":4,"behaviour":5,"forms":4,"using":5,"improvements":4,"formulated":5,"consequence":4,"arise":4,"domain":5,"reported":4,"low":4,"necessity":4,"leads":4,"sites":4,"physical":4,"studying":4,"students":4,"highest":4,"nature":4,"settings":4,"modeling":5,"dependence":5,"coefficient":5,"define":4,"codes":4,"study":5,"confirmed":4,"researchers":5,"topics":4,"values":5,"functions":5,"lowest":4,"investigated":5,"user":4,"conditions":5,"changes":4,"transformation":5,"transmission":5,"therefore":4,"substantial":4,"clinical":5,"influences":5,"difficulties":4,"system":4,"phase":5,"duration":5,"opportunities":4,"tailored":5,"integrated":5,"potentially":4,"rate":4,"concerns":4,"related":4,"discuss":4,"urban":4,"distinguish":4,"scale":5,"activities":4,"addresses":4,"measurement":5,"properties":5,"materials":4,"achieving":5,"capacity":4,"associated":5,"background":4,"surface":5,"consisting":4,"limiting":4,"methodology":5,"cluster":5,"present":4,"temporal":5,"technology":4,"artificial":5,"activity":5,"achieved":4,"partially":4,"shaped":4,"thus":4,"key":4,"applied":5,"suggest":4,"participants":5,"correlation":5,"requires":4,"uncertainty":5,"predictive":5,"reveals":4,"significant":5,"classified":4,"dominant":4,"index":5,"indices":5,"indirect":5,"insights":5,"existence":4,"abstract":5,"additionally":5,"regulation":4,"initial":4,"presents":5,"matching":4,"establish":4,"considered":4,"interval":5,"problems":4,"positive":5,"images":4,"multiple":4,"efficiently":5,"role":4,"describe":4,"mathematical":5,"discusses":5,"contributes":5,"models":5,"conducting":4,"significantly":5,"compare":4,"effectively":4,"established":4,"corresponding":5,"recovery":4,"separation":4,"intelligence":4,"function":5,"length":4,"due":4,"remains":4,"periods":4,"control":4,"space":4,"crucial":5,"distribution":5,"implement":4,"efficacy":5,"complex":4,"yang":5,"structure":5,"primary":4,"globally":5,"experiment":5,"occur":4,"likelihood":5,"detection":5,"dimensional":5,"baseline":5,"simulated":5,"advantages":5,"based":5,"utility":4,"identified":5,"demonstrates":5,"intensity":5,"shown":4,"resulting":4,"practical":5,"negative":4,"alternatives":4,"dominated":4,"criterion":5,"data":5,"assessment":5,"indicated":5,"variance":5,"descriptive":5,"hence":4,"underlying":5,"focusing":4,"sampling":5,"investigates":5,"composition":5,"burden":4,"modes":5,"product":4,"accordance":4,"quasi":5,"communication":5,"reactions":4,"embedded":5,"mobility":4,"driven":4,"populations":5,"proposed":5,"total":4,"assess":5,"perspective":4,"frequency":5,"monitoring":5,"dimensions":5,"mass":4,"areas":4,"promotes":4,"stress":5,"contributing":4,"proposes":5,"derived":5,"simultaneous":5,"accurately":5,"attributed":4,"reduction":5,"linear":5,"examine":5,"transformed":4,"complementary":5,"essential":4,"explored":5,"accuracy":5,"provide":4,"sufficient":4,"relation":5,"measures":5,"root":4,"examples":4,"strongly":4,"paper":5,"emerged":4,"networks":5,"reflected":4,"enhancement":5,"generation":4,"material":4,"combination":4,"systematic":5,"secondary":4,"inclusion":5,"subsequently":4,"focuses":5,"errors":4,"vital":4,"alternative":4,"test":4,"verify":4,"highlights":4,"mixed":4,"survival":4,"social":4,"improving":5,"observation":5,"relative":5,"generate":4,"reference":4,"impacts":5,"parallel":4,"mechanisms":5,"individual":4,"regions":5,"transition":5,"perception":5,"guidance":4,"object":4,"maximum":5,"investigate":5,"component":5,"longitudinal":5,"introduce":4,"theoretical":5,"extend":4,"behaviors":5,"language":4,"relevant":4,"environment":4,"interactions":5,"moderate":4,"develop":4,"enable":4,"combines":5,"deviation":5,"useful":4,"formulation":5,"characteristic":5,"independently":4,"sets":4,"historical":4,"emphasis":4,"broader":5,"expression":4,"systematically":5,"types":4,"resolution":4,"transform":5,"theories":4,"scheme":4,"characterized":5,"profiles":5,"structures":5,"interaction":5},"orig":{"get":1,"help":2,"need":2,"think":1,"say":1,"buy":1,"start":1,"end":2,"try":1,"check":1,"fix":1,"grow":2,"rise":3,"tell":1,"talk":1,"find":2,"seem":2,"give":2,"stop":1,"choose":2,"pick":1,"build":2,"change":3,"explain":3,"decide":2,"happen":1,"boost":3,"thing":1,"way":2,"idea":2,"kid":0,"job":2,"person":2,"answer":2,"chance":1,"reason":2,"mistake":1,"worry":1,"stuff":0,"trouble":1,"boss":0,"big":1,"good":1,"bad":1,"wrong":1,"hard":1,"easy":2,"enough":1,"clear":2,"sure":1,"new":2,"huge":2,"same":2,"strange":1,"usual":3,"slow":3,"cheap":1,"worried":1,"tough":1,"tiny":1,"very":2,"really":1,"mostly":3,"also":3,"so":0,"maybe":1,"about":2,"often":3,"usually":2,"nearly":2,"too":1,"quickly":2,"slowly":2,"totally":2,"hardly":2}};
+const MAP=DATA.map, ACAD=DATA.acad;
+const DET=new Set("the a an this that these those some any many much each every no another my your his her its our their of in for with by from on at to into onto about between among during under over after before as per".split(" "));
+const tokRe=/[A-Za-z]+(?:['’][A-Za-z]+)?/g;
+const VOW=/^[aeiou]/i;
+function articleFor(w){ if(/^(uni|use|usu|eu|one|ubiq)/i.test(w)) return 'a'; if(/^(hour|honest|honor|heir)/i.test(w)) return 'an'; return VOW.test(w)?'an':'a'; }
+function matchCase(orig,rep){ if(orig[0]&&orig[0]===orig[0].toUpperCase()&&orig[0]!==orig[0].toLowerCase()) return rep[0].toUpperCase()+rep.slice(1); return rep; }
+
+const STOP=new Set("the a an and or but if of in on at to for from by with as is are was were be been being am do does did done have has had having it its this that these those they them their there here we our us you your he she his her him i me my not no nor so than then too very can could may might must shall should will would also such which who whom whose what when where why how all any both each few more most other some own same only just into over under about above below between through during before after again further once out up down off while because until against among within without across per via using used use based however thus therefore although whether either neither yet one two three first second new many much well often among upon toward towards".split(" "));
+let C={}, CS={}, LEM={}, POSD=null;
+function suf(w){ const S=[['ly','LY'],['ed','ED'],['ing','ING'],['ion','ION'],['ness','ION'],['ment','ION'],['ity','ION'],['ous','ADJ'],['ive','ADJ'],['al','ADJ'],['ic','ADJ'],['ful','ADJ'],['less','ADJ'],['s','S']]; for(const [s,b] of S){ if(w.length>s.length+2&&w.endsWith(s)) return b; } return 'OPEN'; }
+function wcls(w){ return POSD.cl[w]||suf(w); }
+function gapCls(gap){ if(/[.?!]/.test(gap)) return 'END'; if(/,/.test(gap)) return 'COMMA'; if(/[^\sA-Za-z]/.test(gap)) return 'PUNCT'; return null; }
+function posProbs(w,text,toks,i,n){
+  const pri=POSD.pri[w]; if(!pri) return null;
+  const s=toks[i].s, e=toks[i+n-1].e, pt=toks[i-1], nt=toks[i+n];
+  let p1; if(!pt) p1='START'; else { const g=gapCls(text.slice(pt.e,s)); p1=g?(g==='END'?'START':g):wcls(pt.w); }
+  let n1; if(!nt) n1=/[.?!]\s*$/.test(text.slice(e))||/^\s*$/.test(text.slice(e))?'END':'PUNCT'; else { const g=gapCls(text.slice(e,nt.s)); n1=g||wcls(nt.w); }
+  const sc={}, T=['n','v','a','r']; let mx=-1e9;
+  for(const t of T){ const f1=POSD.f.p1[p1], f2=POSD.f.n1[n1]; sc[t]=pri[t]+(f1?f1[t]:-8)+(f2?f2[t]:-8); mx=Math.max(mx,sc[t]); }
+  let z=0; for(const t of T){ sc[t]=Math.exp(sc[t]-mx); z+=sc[t]; } for(const t of T) sc[t]/=z; return sc;
+}
+const L=w=>LEM[w]||w;
+function isContent(w){ return w.length>=3&&!STOP.has(w)&&w.indexOf("'")<0; }
+function ctxWords(toks,i,n,k){
+  const out=[]; let c=0;
+  for(let j=i-1;j>=0&&c<k;j--){ if(isContent(toks[j].w)){ out.push(L(toks[j].w)); c++; } }
+  c=0;
+  for(let j=i+n;j<toks.length&&c<k;j++){ if(isContent(toks[j].w)){ out.push(L(toks[j].w)); c++; } }
+  return out;
+}
+function skellUrl(q){ return 'https://skell.sketchengine.eu/#result?f=concordance&lang=en&query='+encodeURIComponent(q).replace(/%20/g,'+'); }
+function evalOption(en,optText,ctxs){
+  if(!(en.p==='v'||en.p==='n'||en.p==='a'||en.p==='r')) return {k:'none',r:1};
+  const ctx=(en.p==='a'||en.p==='r')?ctxs[1]:ctxs[2];
+  let w=optText.replace(/^(more|most) /,''); if(w.indexOf(' ')>=0) return {k:'none',r:1};
+  const co=CS[L(w)], cb=CS[L(en.b)];
+  if(!co) return {k:'none',r:1};
+  const top=new Set((C[L(en.b)]||[]).slice(0,12));
+  const ho=ctx.filter(x=>co.has(x)), hb=ctx.filter(x=>top.has(x));
+  if(hb.length&&!ho.length) return {k:'warn',r:3,m:'"'+en.b+'" and "'+hb[0]+'" often go together here; this swap may not fit.'};
+  if(ho.length) return {k:'ok',r:0,m:'often used near: '+[...new Set(ho)].slice(0,2).join(', ')};
+  if(ctx.length) return {k:'unk',r:2,m:'not seen near: '+ctx.slice(0,2).join(', ')};
+  return {k:'none',r:1};
+}
+function analyze(text){
+  const toks=[]; let m; tokRe.lastIndex=0;
+  while((m=tokRe.exec(text))) toks.push({s:m.index,e:m.index+m[0].length,w:m[0].toLowerCase().replace(/’/g,"'"),raw:m[0]});
+  const used=new Array(toks.length).fill(false), flags=[];
+  for(let i=0;i<toks.length;i++){
+    if(used[i]) continue;
+    let hit=null;
+    for(let n=Math.min(4,toks.length-i);n>=1&&!hit;n--){
+      let ok=true;
+      for(let k=0;k<n-1;k++){ if(text.slice(toks[i+k].e,toks[i+k+1].s)!==' '){ok=false;break;} }
+      if(!ok) continue;
+      const key=toks.slice(i,i+n).map(t=>t.w).join(' ');
+      const es=MAP[key]; if(!es) continue;
+      let pick=pickEntries(es,toks[i-1]&&toks[i-1].w, text, toks, i, n);
+      if(pick.length) hit={n,key,es:pick};
+    }
+    if(hit){
+      for(let k=0;k<hit.n;k++) used[i+k]=true;
+      let s=toks[i].s, e=toks[i+hit.n-1].e, art=null;
+      const prev=toks[i-1];
+      if(prev&&(prev.w==='a'||prev.w==='an')&&text.slice(prev.e,s)===' ') art=prev;
+      const nx=toks[i+hit.n]; flags.push({s,e,orig:text.slice(s,e),entries:hit.es,art:art?{s:art.s,e:art.e,raw:art.raw}:null,ctx:{1:ctxWords(toks,i,hit.n,1),2:ctxWords(toks,i,hit.n,2)},next:(nx&&text.slice(e,nx.s)===' ')?nx.raw:''});
+    }
+  }
+  const acadSet=[]; let acadN=0;
+  toks.forEach((t,i)=>{ if(!used[i]&&ACAD[t.w]){ acadSet.push({s:t.s,e:t.e}); acadN++; } });
+  return {flags,acad:acadSet,words:toks.length,acadShare:toks.length?acadN/toks.length:0};
+}
+function nextCh(text,e){ const m=/^\s*(\S)/.exec(text.slice(e)); return m?m[1]:''; }
+function prevCh(text,s){ const m=/(\S)\s*$/.exec(text.slice(0,s)); return m?m[1]:''; }
+const NUMW=/^(\d[\d.,%]*|one|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty|forty|fifty|hundred|thousand|million)$/i;
+function ctxOK(b,text,toks,i,n){
+  const nx=toks[i+n], e=toks[i+n-1].e, s=toks[i].s;
+  const nextIsTok=nx&&text.slice(e,nx.s).trim()==='';
+  if(b==='about'){ const m=/^\s+(\S+)/.exec(text.slice(e)); return !!m&&NUMW.test(m[1].replace(/[.,;:]+$/,'')); }
+  if(b==='so'){ const pc=prevCh(text,s); return (pc===','||pc===';')&&nextIsTok&&nx.w!=='that'&&nx.w!=='far'&&nx.w!=='much'&&nx.w!=='many'; }
+  if(b==='too'){ return nextIsTok&&prevCh(text,s)!==','; }
+  if(b==='also'){ return true; }
+  return true;
+}
+function pickEntries(es,prev,text,toks,i,n){
+  es=es.filter(en=>ctxOK(en.b,text,toks,i,n)); if(!es.length) return [];
+  if(POSD&&n===1){
+    const pp=posProbs(toks[i].w,text,toks,i,n);
+    if(pp){ let top='n'; for(const t in pp) if(pp[t]>pp[top]) top=t;
+      return es.filter(en=>!(en.p==='v'||en.p==='n'||en.p==='a'||en.p==='r')||en.p===top||pp[en.p]>=0.45); }
+  }
+  if(es.length===1&&es[0].p!=='v'&&es[0].p!=='n') return es;
+  const verbs=es.filter(e=>e.p==='v'), nouns=es.filter(e=>e.p==='n'), rest=es.filter(e=>e.p!=='v'&&e.p!=='n');
+  const afterDet=prev&&(DET.has(prev)||/^\w+(?:ic|al|ive|ous|ful|less)$/.test(prev)&&false);
+  let out=[...rest];
+  if(verbs.length&&nouns.length){ out=out.concat(afterDet?nouns:verbs); }
+  else if(verbs.length){ if(!afterDet) out=out.concat(verbs); }
+  else out=out.concat(nouns);
+  return out;
+}
+function levelDots(n){ let h='<span class="dots">'; for(let i=1;i<=5;i++) h+='<i class="'+(i<=n?'o':'')+'"></i>'; return h+'</span>'; }
+function esc(s){ return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+function applyReplacement(text,flag,rep){
+  rep=matchCase(flag.orig,rep);
+  let s=flag.s,e=flag.e;
+  if(flag.art){
+    const art=articleFor(rep), a=matchCase(flag.art.raw,art);
+    return text.slice(0,flag.art.s)+a+' '+rep+text.slice(e);
+  }
+  return text.slice(0,s)+rep+text.slice(e);
+}
+
+/* ---------- UI ---------- */
+if(typeof document!=='undefined'){
+const $=id=>document.getElementById(id);
+const src=$('src'), view=$('view'), pop=$('pop');
+let res=null, changes=0, timer=null;
+const SAMPLE="Nowadays, kids spend a lot of time on screens, and this is a big problem for schools. In this study, we looked at how teachers deal with the problem. We found out that most teachers think that technology can help students, but they don't have enough training. The results show that the main reason is a lack of support, so schools need to get better at planning. Maybe the biggest thing is that teachers really need more time to try new ways of teaching.";
+function render(){
+  const text=src.value;
+  res=analyze(text);
+  if(!text.trim()){ view.innerHTML='<span class="empty">Your text will appear here with suggestions.</span>'; }
+  else{
+    const marks=[];
+    res.flags.forEach((f,i)=>marks.push({s:f.s,e:f.e,c:'f',i}));
+    if($('acadToggle').checked) res.acad.forEach(a=>marks.push({s:a.s,e:a.e,c:'a'}));
+    else res.acad.forEach(a=>marks.push({s:a.s,e:a.e,c:'a'}));
+    marks.sort((a,b)=>a.s-b.s);
+    let h='',p=0;
+    for(const m of marks){ h+=esc(text.slice(p,m.s)); h+='<span class="'+m.c+'"'+(m.c==='f'?' data-i="'+m.i+'"':'')+'>'+esc(text.slice(m.s,m.e))+'</span>'; p=m.e; }
+    h+=esc(text.slice(p));
+    view.innerHTML=h;
+  }
+  document.body.classList.toggle('noacad',!$('acadToggle').checked);
+  $('sFlag').textContent=res.flags.length;
+  $('sAcad').textContent=Math.round(res.acadShare*100)+'%';
+  $('sWords').textContent=res.words;
+  $('wc').textContent=res.words?res.words+' words':'';
+  $('chg').textContent=changes?changes+' replaced':'';
+}
+function schedule(){ clearTimeout(timer); timer=setTimeout(()=>{closePop();render();},120); }
+function closePop(){ pop.style.display='none'; view.querySelectorAll('.f.on').forEach(x=>x.classList.remove('on')); }
+view.addEventListener('click',ev=>{
+  const el=ev.target.closest('.f'); if(!el) {closePop();return;}
+  const f=res.flags[+el.dataset.i]; if(!f) return;
+  view.querySelectorAll('.f.on').forEach(x=>x.classList.remove('on')); el.classList.add('on');
+  let h='<div class="h"><span>Replace <b>'+esc(f.orig)+'</b></span><button class="x" aria-label="Close">×</button></div>';
+  let seen=new Set();
+  f.entries.forEach((en,ei)=>{
+    if(f.entries.length>1) h+='<div class="n"><b>'+esc(en.b)+'</b> ('+esc(({v:'verb',n:'noun',a:'adjective',r:'adverb',phrasal:'phrasal verb',phrase:'phrase',contraction:'contraction'})[en.p]||en.p)+')</div>';
+    const rows=[];
+    en.o.forEach((o,oi)=>{ if(seen.has(o[0])) return; seen.add(o[0]); rows.push({o,oi,ev:evalOption(en,o[0],f.ctx||{1:[],2:[]})}); });
+    rows.sort((x,y)=>x.ev.r-y.ev.r);
+    rows.forEach(({o,oi,ev})=>{
+      h+='<div class="optrow"><button class="opt" data-e="'+ei+'" data-o="'+oi+'"><span>'+esc(o[0])+(ev.k!=='none'?'<small class="'+ev.k+'">'+(ev.k==='ok'?'✓ ':ev.k==='warn'?'⚠ ':'· ')+esc(ev.m)+'</small>':'')+'</span>'+(o[1]?levelDots(o[1]):'<span class="n" style="margin:0">'+(en.p==='contraction'?'formal':'')+'</span>')+'</button>'
+        +'<a class="sk" target="_blank" rel="noopener" title="See real examples in SKELL" href="'+skellUrl(o[0]+(f.next&&en.p!=='contraction'?' '+f.next:''))+'">SKELL ↗</a></div>';
+    });
+    if(en.n) h+='<div class="n">'+esc(en.n)+'</div>';
+  });
+  h+='<div class="n">'+(Object.keys(C).length?'Fit hints come from word pairs in research abstracts.':'')+' Check the result in your sentence.</div>';
+  pop.innerHTML=h; pop.style.display='block';
+  const r=el.getBoundingClientRect(), pw=pop.offsetWidth;
+  let left=r.left+window.scrollX; left=Math.min(left,window.scrollX+document.documentElement.clientWidth-pw-12); left=Math.max(left,window.scrollX+8);
+  pop.style.left=left+'px'; pop.style.top=(r.bottom+window.scrollY+6)+'px';
+  pop._flag=f;
+});
+pop.addEventListener('click',ev=>{
+  if(ev.target.closest('.x')){closePop();return;}
+  const b=ev.target.closest('.opt'); if(!b) return;
+  const f=pop._flag, en=f.entries[+b.dataset.e], o=en.o[+b.dataset.o];
+  src.value=applyReplacement(src.value,f,o[0]); changes++; closePop(); render();
+});
+document.addEventListener('click',ev=>{ if(!ev.target.closest('#pop')&&!ev.target.closest('#view')) closePop(); });
+src.addEventListener('input',schedule);
+$('acadToggle').addEventListener('change',render);
+$('sample').onclick=()=>{ src.value=SAMPLE; changes=0; render(); };
+$('clear').onclick=()=>{ src.value=''; changes=0; render(); src.focus(); };
+$('copy').onclick=async()=>{ try{ await navigator.clipboard.writeText(src.value); $('copy').textContent='Copied'; }catch(e){ src.select(); document.execCommand('copy'); $('copy').textContent='Copied'; } setTimeout(()=>$('copy').textContent='Copy text',1400); };
+render();
+fetch('pos.json').then(r=>r.json()).then(j=>{ POSD=j; render(); }).catch(()=>{});
+fetch('colloc.json').then(r=>r.json()).then(j=>{ C=j.c; LEM=j.lem; CS={}; for(const k in C) CS[k]=new Set(C[k]); render(); }).catch(()=>{});
+}
+if(typeof module!=='undefined') module.exports={analyze,applyReplacement};
+</script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const tabs=[...document.querySelectorAll('.tabs button')];
+tabs.forEach(b=>b.onclick=()=>{ tabs.forEach(x=>x.setAttribute('aria-selected',x===b)); ['words','para','gram','habit'].forEach(n=>$('p-'+n).hidden=n!==b.dataset.t); $('pop').style.display='none'; });
+
+/* ---- paraphrase ---- */
+const FUNC=new Set("the a an and or but of in on at to for from by with as is are was were be been being it its this that these those they their there he she his her we our you your not no has have had will would can could may might also which who".split(" "));
+let SYN=null, synP=null;
+const loadSyn=()=>synP||(synP=fetch('syn.json').then(r=>r.json()).then(j=>SYN=j).catch(()=>{synP=null}));
+function tokens(t){
+  const q=[]; const qre=/“[^”]*”|"[^"]*"/g; let m; while((m=qre.exec(t))) q.push([m.index,m.index+m[0].length]);
+  const re=/[A-Za-z0-9]+(?:['’][A-Za-z]+)?/g, out=[];
+  while((m=re.exec(t))) out.push({s:m.index,e:m.index+m[0].length,w:m[0].toLowerCase().replace(/’/g,"'"),q:q.some(([a,b])=>m.index>a&&m.index<b)});
+  return out;
+}
+const lm=w=>SYN?(SYN.s[w]?w:(SYN.l[w]||w)):w;
+function sim(a,b){
+  if(a===b) return FUNC.has(a)?1:2;
+  if(!SYN) return 0;
+  const x=lm(a), y=lm(b); if(x===y) return 2;
+  if(FUNC.has(a)||FUNC.has(b)) return 0;
+  return ((SYN.s[x]||[]).includes(y)||(SYN.s[y]||[]).includes(x))?1.5:0;
+}
+function compare(src,mine){
+  const A=tokens(src).slice(0,2500), B=tokens(mine).slice(0,2500), n=A.length, m=B.length;
+  const mark=new Array(m).fill(null), S=A.map(a=>B.map(b=>b.q?0:sim(a.w,b.w)));
+  for(let round=0;round<40;round++){
+    const H=new Float32Array((n+1)*(m+1)), W=m+1; let best=0,bi=0,bj=0;
+    for(let i=1;i<=n;i++) for(let j=1;j<=m;j++){
+      const free=!mark[j-1]&&!B[j-1].q, s=free&&S[i-1][j-1]?S[i-1][j-1]:-1;
+      const v=Math.max(0,H[(i-1)*W+j-1]+s,H[(i-1)*W+j]-1,H[i*W+j-1]-1); H[i*W+j]=v; if(v>best){best=v;bi=i;bj=j;}
+    }
+    if(best<6) break;
+    let i=bi,j=bj; const hits=[]; let lo=bj;
+    while(i>0&&j>0&&H[i*W+j]>0){
+      const free=!mark[j-1]&&!B[j-1].q, s=free&&S[i-1][j-1]?S[i-1][j-1]:-1, v=H[i*W+j];
+      if(Math.abs(v-(H[(i-1)*W+j-1]+s))<1e-4){ if(s>0) hits.push([j-1,lm(A[i-1].w)===lm(B[j-1].w)?'copy':'swap']); i--;j--; }
+      else if(Math.abs(v-(H[(i-1)*W+j]-1))<1e-4) i--; else j--;
+      lo=j;
+    }
+    const good=hits.length>=4&&hits.length/Math.max(1,bj-lo)>=0.6&&hits.some(h=>h[1]==='copy'&&!FUNC.has(B[h[0]].w));
+    for(let k=lo;k<bj;k++) if(!mark[k]) mark[k]='seen';
+    if(good) hits.forEach(([k,t])=>mark[k]=t);
+  }
+  const total=B.filter(t=>!t.q).length||1;
+  return {B,mark,copy:mark.filter(x=>x==='copy').length/total,swap:mark.filter(x=>x==='swap').length/total};
+}
+async function runPara(){
+  const s=$('pSrc').value, t=$('pMine').value;
+  if(!s.trim()||!t.trim()){ $('pOut').innerHTML='<span class="empty">Paste both texts first.</span>'; return; }
+  await loadSyn();
+  const r=compare(s,t); let h='',p=0;
+  r.B.forEach((k,i)=>{ const c=k.q?'quote':(r.mark[i]==='copy'||r.mark[i]==='swap')?r.mark[i]:null; h+=esc(t.slice(p,k.s)); const w=esc(t.slice(k.s,k.e)); h+=c?'<span class="m-'+c+'">'+w+'</span>':w; p=k.e; });
+  h+=esc(t.slice(p));
+  if(!SYN) h+='<p class="note">The synonym list did not load, so only identical words are marked.</p>';
+  $('pOut').innerHTML=h; $('pCopy').textContent=Math.round(r.copy*100)+'%'; $('pSwap').textContent=Math.round(r.swap*100)+'%';
+}
+$('pRun').onclick=runPara;
+$('pSample').onclick=()=>{ $('pSrc').value="Students who receive regular feedback improve their writing skills more quickly than those who only receive a final grade."; $('pMine').value="Learners who get regular feedback enhance their writing abilities more rapidly than those who only get a final mark."; runPara(); };
+
+/* ---- spelling and basic errors ---- */
+let linterP=null;
+function getLinter(){
+  const base='https://cdn.jsdelivr.net/npm/harper.js@3.2.0/dist/';
+  return linterP||(linterP=(async()=>{
+    const h=await import(base+'index.js'), b=await import(base+'binaryInlined.js');
+    // The page may not fetch data: URLs, so hand the inlined engine over without a network request.
+    const realFetch=window.fetch;
+    window.fetch=function(u,o){
+      const s=typeof u==='string'?u:(u&&(u.href||u.url))||'';
+      if(!s.startsWith('data:application/wasm;base64,')) return realFetch.call(window,u,o);
+      const bin=atob(s.slice(s.indexOf(',')+1)), bytes=new Uint8Array(bin.length);
+      for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+      return Promise.resolve(new Response(bytes,{headers:{'content-type':'application/wasm'}}));
+    };
+    try{ const l=new h.LocalLinter({binary:b.binaryInlined,dialect:h.Dialect.American}); await l.setup(); await l.lint('Warm up.',{language:'plaintext'}); return l; }
+    finally{ window.fetch=realFetch; }
+  })().catch(e=>{linterP=null; throw e;}));
+}
+let found=[], checked='';
+async function runGram(){
+  const t=$('gSrc').value; if(!t.trim()){ $('gOut').innerHTML='<span class="empty">Paste some text first.</span>'; return; }
+  $('gStatus').textContent=linterP?'Checking…':'Loading the checker (the first time takes a while)…'; $('gRun').disabled=true;
+  try{
+    const l=await getLinter(); const lints=await l.lint(t,{language:'plaintext'});
+    // Harper counts characters, JavaScript counts UTF-16 units
+    const chars=Array.from(t), at=i=>chars.slice(0,i).join('').length;
+    checked=t;
+    found=lints.map(x=>{const sp=x.span(); return {s:at(sp.start),e:at(sp.end),kind:x.lint_kind_pretty?x.lint_kind_pretty():x.lint_kind(),msg:x.message(),sug:x.suggestions().slice(0,3).map(g=>({k:g.kind(),r:g.get_replacement_text()}))};}).filter(f=>f.kind!=='Readability');
+    drawGram(); $('gStatus').textContent='';
+  }catch(e){ console.error(e); $('gStatus').textContent='The checker could not load. Please try again. ('+String(e&&e.message||e).slice(0,140)+')'; }
+  $('gRun').disabled=false;
+}
+function drawGram(){
+  $('gCount').textContent=found.length?found.length+' found':'';
+  if(!found.length){ $('gOut').innerHTML='<span class="empty">No problems found by this checker.</span>'; return; }
+  $('gOut').innerHTML=found.map((f,i)=>{
+    const before=checked.slice(Math.max(0,f.s-25),f.s), bad=checked.slice(f.s,f.e), after=checked.slice(f.e,f.e+25);
+    const btns=f.sug.map((g,j)=>{const label=g.k===1?'remove':g.k===2?'add “'+g.r+'”':g.r; return '<button data-i="'+i+'" data-j="'+j+'">'+esc(label)+'</button>';}).join('');
+    return '<div class="issue"><div class="ctx">…'+esc(before)+'<mark>'+esc(bad)+'</mark>'+esc(after)+'…</div><div class="note">'+esc(f.kind)+': '+esc(f.msg)+'</div><div class="bar">'+btns+'</div></div>';
+  }).join('');
+}
+$('gOut').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  if($('gSrc').value!==checked){ runGram(); return; }
+  const f=found[+b.dataset.i], g=f.sug[+b.dataset.j], t=checked;
+  $('gSrc').value = g.k===2 ? t.slice(0,f.e)+g.r+t.slice(f.e) : t.slice(0,f.s)+(g.k===1?'':g.r)+t.slice(f.e);
+  runGram();
+});
+$('gRun').onclick=runGram;
+$('gSample').onclick=()=>{ $('gSrc').value="this study show that students has many problem with grammer. We definitly need an solution."; runGram(); };
+})();
+</script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const LINK=["moreover","furthermore","additionally","in addition","however","therefore","thus","consequently","nevertheless","nonetheless","overall","notably","importantly","indeed","hence","accordingly","in conclusion","on the other hand"];
+const STOCK=["plays a crucial role","plays a vital role","plays a pivotal role","plays an important role","in today's world","in today's society","in recent years","it is important to note that","it is worth noting that","it should be noted that","a wide range of","a plethora of","delve into","delves into","sheds light on","shed light on","a testament to","in the realm of","ever-evolving","rich tapestry","paves the way","pave the way","due to the fact that","in order to","the fact that","first and foremost","last but not least","needless to say","a growing body of","has gained significant attention","have gained significant attention"];
+const COMMON=new Set("the a an and or but of in on at to for from by with as is are was were be been being am do does did have has had it its this that these those they them their there here we our us you your he she his her i me my not no nor so than then too very can could may might must shall should will would also such which who whom whose what when where why how all any both each few more most other some only own same into over under about between through during before after again further once out up down off while because until against among within without across per via used use using based however thus therefore although whether et al".split(" "));
+const rx=p=>new RegExp('\\b'+p.replace(/'/g,"['’]")+'\\b','gi');
+function body(t){ const m=/^[ \t]*(references|bibliography|kaynakça)[ \t]*:?[ \t]*$/im.exec(t); return m?t.slice(0,m.index):t; }
+function sentences(t){
+  // hide dots that do not end a sentence, keeping every character position
+  const h=t.replace(/\b(et al|e\.g|i\.e|vs|cf|Fig|Figs|Eq|No|Dr|Prof|approx|pp|p)\./g,m=>m.replace(/\./g,'\u0001')).replace(/(\d)\.(\d)/g,'$1\u0001$2').replace(/\b([A-Z])\./g,'$1\u0001');
+  const out=[], re=/[^.!?\n]+(?:[.!?]+["”')\]]*|\n|$)/g; let m;
+  while((m=re.exec(h))){ const s=m.index+(m[0].length-m[0].trimStart().length), e=m.index+m[0].trimEnd().length; if(e<=s) continue; const w=(t.slice(s,e).match(/[A-Za-z0-9]+(?:['’\-][A-Za-z0-9]+)*/g)||[]).length; if(w>=3) out.push({s,e,w}); }
+  return out;
+}
+function run(){
+  const t=body($('hSrc').value), S=sentences(t);
+  if(!S.length){ $('hRes').hidden=true; return; }
+  const n=S.length, avg=S.reduce((a,x)=>a+x.w,0)/n, sd=Math.sqrt(S.reduce((a,x)=>a+(x.w-avg)**2,0)/n), long=S.filter(x=>x.w>40);
+  $('hN').textContent=n; $('hAvg').textContent=Math.round(avg); $('hSd').textContent=Math.round(sd); $('hLong').textContent=long.length;
+  const max=Math.max(...S.map(x=>x.w));
+  $('hBars').innerHTML=S.map((x,i)=>'<i class="'+(x.w>40?'big':'')+'" style="height:'+Math.max(4,x.w/max*100)+'%" title="Sentence '+(i+1)+': '+x.w+' words"></i>').join('');
+  const spans=[], notes=[];
+  const find=(list,cls,min)=>{ const got=[]; for(const p of list){ const hits=[...t.matchAll(rx(p))]; if(hits.length>=min){ got.push([p,hits.length]); hits.forEach(m=>spans.push({s:m.index,e:m.index+m[0].length,c:cls})); } } return got.sort((a,b)=>b[1]-a[1]); };
+  const fmt=a=>a.map(([p,c])=>'“'+p+'” ×'+c).join(', ');
+  const stock=find(STOCK,'m-copy',1), link=find(LINK,'m-swap',3);
+  if(n>=5&&sd<6) notes.push('Your sentences are similar in length. Mixing short and long ones makes the argument easier to follow.');
+  if(long.length) notes.push(long.length+' sentence(s) run over 40 words. Check whether each can be split.');
+  if(link.length) notes.push('Repeated linking words: '+fmt(link)+'. Some may be unnecessary.');
+  if(stock.length) notes.push('Stock phrases: '+fmt(stock)+'. Say the specific thing, or cut the phrase.');
+  const starts={}; S.forEach(x=>{ const m=/[A-Za-z]+(?:\s+[A-Za-z]+)?/.exec(t.slice(x.s,x.e)); if(m){ const k=m[0].toLowerCase(); starts[k]=(starts[k]||0)+1; } });
+  const rs=Object.entries(starts).filter(([,c])=>c>=3).sort((a,b)=>b[1]-a[1]).slice(0,4);
+  if(rs.length) notes.push('Sentences often start the same way: '+fmt(rs)+'.');
+  const words=(t.toLowerCase().match(/[a-z]{4,}/g)||[]).filter(w=>!COMMON.has(w)), freq={}; words.forEach(w=>freq[w]=(freq[w]||0)+1);
+  const rep=Object.entries(freq).filter(([,c])=>c>=4&&c/words.length>=0.02).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  if(rep.length) notes.push('Most repeated words: '+fmt(rep)+'. Key terms should stay consistent; vary only the others.');
+  $('hNotes').innerHTML=(notes.length?notes:['Nothing stood out under these rules.']).map(x=>'<li>'+esc(x)+'</li>').join('');
+  // mark the text: cut it at every span edge
+  const all=spans.concat(long.map(x=>({s:x.s,e:x.e,c:'m-long'}))), cuts=[...new Set([0,t.length,...all.flatMap(x=>[x.s,x.e])])].sort((a,b)=>a-b);
+  let h=''; for(let i=0;i<cuts.length-1;i++){ const a=cuts[i], b=cuts[i+1], c=all.filter(x=>x.s<=a&&x.e>=b).map(x=>x.c), seg=esc(t.slice(a,b)); h+=c.length?'<span class="'+c.join(' ')+'">'+seg+'</span>':seg; }
+  $('hOut').innerHTML=h; $('hRes').hidden=false;
+}
+$('hRun').onclick=run;
+$('hSample').onclick=()=>{ $('hSrc').value="In recent years, feedback has gained significant attention in writing research. Moreover, feedback plays a crucial role in the development of academic writing (Smith et al., 2020). Moreover, it is important to note that feedback can take a wide range of forms. However, the effect of each form remains unclear. Moreover, previous studies have mostly examined short interventions with small groups of undergraduate students in a single institution, which makes it difficult to judge whether the gains reported in those studies would persist over a longer period or transfer to other genres, disciplines, levels of proficiency and instructional settings. This study examines feedback over one year."; run(); };
+})();
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
